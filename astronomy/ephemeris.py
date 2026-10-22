@@ -129,8 +129,10 @@ def get_sunrise(julian_date, latitude, longitude):
     Returns:
         float: Sunrise Julian date
     """
-    # Hindu method: disc center, no refraction, geocentric (ignores ecliptic latitude)
-    flag = swe.CALC_RISE | swe.BIT_DISC_CENTER | swe.BIT_NO_REFRACTION | swe.BIT_GEOCTR_NO_ECL_LAT
+    # Upper limb with standard atmospheric refraction: the convention published
+    # sunrise/sunset tables use. The Hindu-rising flags (disc centre, no
+    # refraction) put it ~4 min later at Sydney's latitude.
+    flag = swe.CALC_RISE
 
     try:
         # Correct function call with argument order matching the documentation
@@ -139,8 +141,8 @@ def get_sunrise(julian_date, latitude, longitude):
             swe.SUN,  # Planet identifier (Sun)
             flag,  # Rise/Set mode
             (longitude, latitude, 0),  # Geographic position (lon, lat, alt in meters)
-            0,  # Atmospheric pressure (irrelevant with BIT_NO_REFRACTION)
-            0   # Temperature (irrelevant with BIT_NO_REFRACTION)
+            1013.25,  # Atmospheric pressure (hPa), standard atmosphere
+            15.0      # Temperature (deg C), standard atmosphere
         )
 
         # Check if the computation was successful
@@ -182,8 +184,10 @@ def get_sunset(julian_date, latitude, longitude):
     Returns:
         float: Sunset Julian date
     """
-    # Hindu method: disc center, no refraction, geocentric (ignores ecliptic latitude)
-    flag = swe.CALC_SET | swe.BIT_DISC_CENTER | swe.BIT_NO_REFRACTION | swe.BIT_GEOCTR_NO_ECL_LAT
+    # Upper limb with standard atmospheric refraction: the convention published
+    # sunrise/sunset tables use. The Hindu-rising flags (disc centre, no
+    # refraction) put it ~4 min later at Sydney's latitude.
+    flag = swe.CALC_SET
 
     try:
         # Correct function call with argument order matching the documentation
@@ -192,8 +196,8 @@ def get_sunset(julian_date, latitude, longitude):
             swe.SUN,  # Planet identifier (Sun)
             flag,  # Rise/Set mode
             (longitude, latitude, 0),  # Geographic position (lon, lat, alt in meters)
-            0,  # Atmospheric pressure (irrelevant with BIT_NO_REFRACTION)
-            0   # Temperature (irrelevant with BIT_NO_REFRACTION)
+            1013.25,  # Atmospheric pressure (hPa), standard atmosphere
+            15.0      # Temperature (deg C), standard atmosphere
         )
 
         # Check if the computation was successful
@@ -235,8 +239,10 @@ def get_moonrise(julian_date, latitude, longitude):
     Returns:
         moonrise_jd: Julian date of moonrise (UT)
     """
-    # Hindu method: disc center, no refraction, geocentric (ignores ecliptic latitude)
-    flag = swe.CALC_RISE | swe.BIT_DISC_CENTER | swe.BIT_NO_REFRACTION | swe.BIT_GEOCTR_NO_ECL_LAT
+    # Disc centre, no refraction, topocentric with the Moon's true ecliptic
+    # latitude: matches DrikPanchang. BIT_GEOCTR_NO_ECL_LAT is deliberately
+    # absent; ignoring the Moon's latitude and parallax moves it by up to ~20 min.
+    flag = swe.CALC_RISE | swe.BIT_DISC_CENTER | swe.BIT_NO_REFRACTION
 
     # Calculate moonrise using Swiss Ephemeris
     result, moonrise_data = swe.rise_trans(
@@ -271,8 +277,10 @@ def get_moonset(julian_date, latitude, longitude):
     Returns:
         moonset_jd: Julian date of moonset (UT)
     """
-    # Hindu method: disc center, no refraction, geocentric (ignores ecliptic latitude)
-    flag = swe.CALC_SET | swe.BIT_DISC_CENTER | swe.BIT_NO_REFRACTION | swe.BIT_GEOCTR_NO_ECL_LAT
+    # Disc centre, no refraction, topocentric with the Moon's true ecliptic
+    # latitude: matches DrikPanchang. BIT_GEOCTR_NO_ECL_LAT is deliberately
+    # absent; ignoring the Moon's latitude and parallax moves it by up to ~20 min.
+    flag = swe.CALC_SET | swe.BIT_DISC_CENTER | swe.BIT_NO_REFRACTION
 
     # Calculate moonset using Swiss Ephemeris
     result, moonset_data = swe.rise_trans(
