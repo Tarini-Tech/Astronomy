@@ -11,6 +11,16 @@ check runs only when its token is given. Exits non-zero on any failure and
 never prints a token.
 
     python tests/smoke_live.py --write-golden   # regenerate tests/golden.json
+
+Regenerate golden.json on linux/amd64, the platform Cloud Run and CI run on:
+pyswisseph is compiled from source, and arm64 (Apple silicon) rounds some
+steps differently, by up to ~1e-9 deg in positions and ~1e-7 deg/day in
+speeds. Bit-equality holds per architecture, not across them:
+
+    docker run --rm --platform linux/amd64 -v "$PWD":/app -w /app python:3.12-slim sh -c \
+      "apt-get update -qq && apt-get install -y -qq gcc g++ libc6-dev >/dev/null && \
+       pip install -q --require-hashes -r requirements.txt -r requirements-test.txt && \
+       python -m tests.smoke_live --write-golden"
 """
 from __future__ import annotations
 
