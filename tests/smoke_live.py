@@ -77,8 +77,8 @@ def main() -> int:
         if not ok:
             failures.append(name)
 
-    status, _ = call(url, "/healthz", tok)
-    check("healthz 200", status == 200, str(status))
+    status, _ = call(url, "/health", tok)
+    check("health 200", status == 200, str(status))
     for path, body in REQUESTS.items():
         status, text = call(url, path, tok, body)
         check(f"{path} bit-equal to golden", status == 200 and json.loads(text) == golden[path],
@@ -88,15 +88,17 @@ def main() -> int:
     check("version commit", status == 200 and (not want or json.loads(text)["engine_commit"] == want), text)
 
     local = os.environ.get("LOCAL") == "1"      # a container on this machine: no IAM in front
-    status, _ = call(url, "/healthz") if not local else (401, "")
+    # Auth checks use a real endpoint: on Cloud Run, a reserved or unknown
+    # path could answer 404 before IAM is consulted.
+    status, _ = call(url, "/v1/version") if not local else (401, "")
     check("no token -> 401/403", status in (401, 403), str(status))
-    status, _ = call(url, "/healthz", "not-a-token") if not local else (401, "")
+    status, _ = call(url, "/v1/version", "not-a-token") if not local else (401, "")
     check("garbage token -> 401/403", status in (401, 403), str(status))
     if os.environ.get("WRONG_AUD_TOKEN"):
-        status, _ = call(url, "/healthz", os.environ["WRONG_AUD_TOKEN"])
+        status, _ = call(url, "/v1/version", os.environ["WRONG_AUD_TOKEN"])
         check("wrong audience -> 401/403", status in (401, 403), str(status))
     if os.environ.get("NON_INVOKER_TOKEN"):
-        status, _ = call(url, "/healthz", os.environ["NON_INVOKER_TOKEN"])
+        status, _ = call(url, "/v1/version", os.environ["NON_INVOKER_TOKEN"])
         check("non-invoker -> 403", status == 403, str(status))
 
     status, text = call(url, "/v1/positions", tok, {"jds": [JD] * 5001})

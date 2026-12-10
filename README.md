@@ -54,7 +54,7 @@ handlers; configure that logger in your application.
 
 `server/` runs this package as a private HTTP service on Cloud Run
 (`POST /v1/positions`, `/v1/lagna`, `/v1/chart`, `/v1/days`, `/v1/eclipses`;
-`GET /v1/version`, `/source`, `/healthz`). It is not part of the installed
+`GET /v1/version`, `/source`, `/health`). It is not part of the installed
 package. Every request needs a Google identity token for an account allowed to
 invoke the service; inputs are range-checked and capped (`server/limits.py`).
 

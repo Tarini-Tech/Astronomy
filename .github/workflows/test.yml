@@ -25,6 +25,6 @@ jobs:
         run: |
           docker build --target runtime --build-arg ENGINE_COMMIT=${{ github.sha }} -t engine:ci .
           docker run -d --name engine -p 127.0.0.1:8080:8080 --read-only --cap-drop=ALL engine:ci
-          for i in $(seq 1 30); do curl -sf http://127.0.0.1:8080/healthz && break; sleep 1; done
+          for i in $(seq 1 30); do curl -sf http://127.0.0.1:8080/health && break; sleep 1; done
           ENGINE_URL=http://127.0.0.1:8080 ENGINE_TOKEN=unused LOCAL=1 \
             EXPECT_COMMIT=${{ github.sha }} python3 tests/smoke_live.py
