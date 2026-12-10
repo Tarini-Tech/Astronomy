@@ -168,6 +168,8 @@ def source():
             "url": f"{SOURCE_URL}/tree/{ENGINE_COMMIT}"}
 
 
-@app.get("/healthz")
-def healthz():
+# Not /healthz: Cloud Run reserves paths ending in "z" and answers them
+# with 404 at Google's front end, before the request reaches this app.
+@app.get("/health")
+def health():
     return {"ok": True}

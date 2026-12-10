@@ -80,7 +80,7 @@ def test_version_and_source(client):
     assert v["ayanamsa"] == "Lahiri" and v["swisseph"]
     s = client.get("/source").json()
     assert s["license"] == "AGPL-3.0-or-later" and s["repository"].endswith("Tarini-Tech/Astronomy")
-    assert client.get("/healthz").json() == {"ok": True}
+    assert client.get("/health").json() == {"ok": True}
 
 
 def test_docs_are_off_and_openapi_is_versioned(client):
