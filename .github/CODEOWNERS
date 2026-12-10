@@ -1,0 +1,6 @@
+# Every change needs a maintainer's review.
+*                       @purvapande
+/.github/               @purvapande
+/deploy/                @purvapande
+/Dockerfile             @purvapande
+/requirements*.txt     @purvapande

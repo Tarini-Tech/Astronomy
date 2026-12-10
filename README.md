@@ -14,7 +14,7 @@ Sidereal (Lahiri ayanamsa) astronomy on the [Swiss Ephemeris](https://www.astro.
 ## Install
 
 ```bash
-pip install git+https://github.com/purvapande/astronomy.git
+pip install git+https://github.com/Tarini-Tech/Astronomy.git
 ```
 
 Requires Python 3.10+, `pyswisseph` and `pytz`.
@@ -49,6 +49,29 @@ of the key.
 
 Both modules log to the standard `logging` logger named `muhurat`. They add no
 handlers; configure that logger in your application.
+
+## HTTP service
+
+`server/` runs this package as a private HTTP service on Cloud Run
+(`POST /v1/positions`, `/v1/lagna`, `/v1/chart`, `/v1/days`, `/v1/eclipses`;
+`GET /v1/version`, `/source`, `/healthz`). It is not part of the installed
+package. Every request needs a Google identity token for an account allowed to
+invoke the service; inputs are range-checked and capped (`server/limits.py`).
+
+```bash
+docker build --target test .                       # tests, inside the image
+docker build --target runtime -t engine . && docker run -p 8080:8080 engine
+```
+
+`deploy/` holds the one-time GCP and GitHub setup (dry run by default) and
+`.github/workflows/deploy.yml` the keyless deploy. Answers are bit-identical
+to calling the package in process; `tests/golden.json` pins them.
+
+## Contributing
+
+This project is open source, not open contribution: see
+[CONTRIBUTING.md](CONTRIBUTING.md). Report security issues privately, as
+described in [SECURITY.md](SECURITY.md).
 
 ## License
 
