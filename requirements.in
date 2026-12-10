@@ -1,0 +1,7 @@
+# Runtime of the HTTP service. Regenerate requirements.txt with:
+#   docker run --rm -v "$PWD":/src -w /src python:3.12-slim sh -c \
+#     "pip install -q pip-tools && pip-compile --strip-extras --generate-hashes --allow-unsafe -o requirements.txt requirements.in && pip-compile --strip-extras --generate-hashes --allow-unsafe -o requirements-test.txt requirements-test.in"
+pyswisseph==2.10.3.2
+pytz==2023.3            # same as the backend: identical local times in phase B
+fastapi
+uvicorn

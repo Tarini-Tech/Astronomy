@@ -1,0 +1,81 @@
+# Deploy to Cloud Run on a push to main, after a reviewer approves the
+# "production" environment. Keyless: GitHub's OIDC token is exchanged through
+# Workload Identity Federation, whose provider only accepts this repository,
+# refs/heads/main and environment "production". No GCP key exists anywhere.
+#
+# The new revision gets no traffic until the live smoke test passes on its
+# "candidate" URL; a failure leaves the previous revision serving.
+name: deploy
+on:
+  push:
+    branches: [main]
+    paths-ignore: ["**.md", "docs/**"]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+env:
+  REGION: asia-south1
+  SERVICE: panchang-engine
+  AUDIENCE: panchang-engine
+jobs:
+  deploy:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    environment: production
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      PROJECT_ID: ${{ vars.GCP_PROJECT_ID }}
+      IMAGE: asia-south1-docker.pkg.dev/${{ vars.GCP_PROJECT_ID }}/panchang-engine/engine
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Tests (inside the image)
+        run: docker build --target test -t engine:test .
+      - uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3
+        with:
+          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
+          service_account: panchang-engine-deploy@${{ vars.GCP_PROJECT_ID }}.iam.gserviceaccount.com
+      - uses: google-github-actions/setup-gcloud@aa5489c8933f4cc7a4f7d45035b3b1440c9c10db # v3.0.1
+      - name: Build and push the image
+        id: image
+        run: |
+          gcloud auth configure-docker asia-south1-docker.pkg.dev --quiet
+          docker build --target runtime --build-arg ENGINE_COMMIT=${GITHUB_SHA} -t "${IMAGE}:${GITHUB_SHA}" .
+          docker push "${IMAGE}:${GITHUB_SHA}"
+          digest=$(docker inspect --format='{{index .RepoDigests 0}}' "${IMAGE}:${GITHUB_SHA}" | cut -d@ -f2)
+          echo "digest=${digest}" >> "$GITHUB_OUTPUT"
+      - name: Deploy a candidate revision with no traffic
+        run: |
+          flags=(--image="${IMAGE}@${{ steps.image.outputs.digest }}" --region="${REGION}"
+            --service-account="panchang-engine-run@${PROJECT_ID}.iam.gserviceaccount.com"
+            --ingress=all --add-custom-audiences="${AUDIENCE}"
+            --cpu=1 --memory=512Mi --concurrency=20 --timeout=60
+            --min-instances=0 --max-instances=5 --tag=candidate --quiet)
+          # The service was created private by deploy/setup_gcp.sh. This account
+          # has run.developer on it but not setIamPolicy, so no deploy can ever
+          # make it public (hence no --[no-]allow-unauthenticated here).
+          gcloud run deploy "${SERVICE}" --no-traffic "${flags[@]}"
+      - name: Live smoke test on the candidate URL
+        run: |
+          url=$(gcloud run services describe "${SERVICE}" --region="${REGION}" --format=json \
+            | jq -er '.status.traffic[] | select(.tag=="candidate") | .url')
+          smoke="panchang-engine-smoke@${PROJECT_ID}.iam.gserviceaccount.com"
+          ENGINE_TOKEN=$(gcloud auth print-identity-token --impersonate-service-account="${smoke}" \
+            --audiences="${AUDIENCE}" --include-email 2>/dev/null)
+          WRONG_AUD_TOKEN=$(gcloud auth print-identity-token --impersonate-service-account="${smoke}" \
+            --audiences="https://not-this-service.invalid" 2>/dev/null)
+          echo "::add-mask::${ENGINE_TOKEN}"
+          echo "::add-mask::${WRONG_AUD_TOKEN}"
+          ENGINE_URL="$url" ENGINE_TOKEN="$ENGINE_TOKEN" WRONG_AUD_TOKEN="$WRONG_AUD_TOKEN" \
+            EXPECT_COMMIT="${GITHUB_SHA}" python3 tests/smoke_live.py
+      - name: Send all traffic to the candidate
+        run: |
+          rev=$(gcloud run services describe "${SERVICE}" --region="${REGION}" --format=json \
+            | jq -er '.status.traffic[] | select(.tag=="candidate") | .revisionName')
+          gcloud run services update-traffic "${SERVICE}" --region="${REGION}" --to-revisions="${rev}=100"

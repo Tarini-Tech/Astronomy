@@ -1,0 +1,13 @@
+# Weekly update PRs for pinned actions, the Python lock and the base image.
+# They go through the same tests and review as any other change.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: {interval: weekly}
+  - package-ecosystem: pip
+    directory: /
+    schedule: {interval: weekly}
+  - package-ecosystem: docker
+    directory: /
+    schedule: {interval: weekly}

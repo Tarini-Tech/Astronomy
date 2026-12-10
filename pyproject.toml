@@ -13,10 +13,18 @@ dependencies = [
     "pyswisseph>=2.10.03",
     "pytz>=2023.3",
 ]
+[project.optional-dependencies]
+# The HTTP service (server/, not part of the installed package). Exact pins
+# with hashes live in requirements.txt, which the container installs.
+server = ["fastapi>=0.115", "uvicorn>=0.32"]
+test = ["pytest>=8", "httpx>=0.27"]
+
 classifiers = [
     "License :: OSI Approved :: GNU Affero General Public License v3",
     "Programming Language :: Python :: 3",
 ]
 
 [tool.setuptools.packages.find]
+# server/ and tests/ stay out of the wheel: the backend installs this package
+# and must not get a top-level "server" module.
 include = ["astronomy*"]

@@ -1,0 +1,30 @@
+# Tests on every pull request and push. Read-only token, no secrets, and
+# pull_request (never pull_request_target), so code from a fork runs with no
+# access to anything.
+name: test
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+concurrency:
+  group: test-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Unit, parity and limit tests (inside the image)
+        run: docker build --target test -t engine:test .
+      - name: Local smoke test against the runtime image
+        run: |
+          docker build --target runtime --build-arg ENGINE_COMMIT=${{ github.sha }} -t engine:ci .
+          docker run -d --name engine -p 127.0.0.1:8080:8080 --read-only --cap-drop=ALL engine:ci
+          for i in $(seq 1 30); do curl -sf http://127.0.0.1:8080/healthz && break; sleep 1; done
+          ENGINE_URL=http://127.0.0.1:8080 ENGINE_TOKEN=unused LOCAL=1 \
+            EXPECT_COMMIT=${{ github.sha }} python3 tests/smoke_live.py
