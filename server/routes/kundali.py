@@ -1,5 +1,8 @@
 """Engine endpoints: kundali. Registered in server/app.py.
 
+POST /v1/kundali/batch casts the chart of every instant in ``jds`` at one place
+in one request (at most MAX_KUNDALIS), in order.
+
 POST /v1/kundali casts one chart (rashi, the divisional charts, the Vimshottari
 dasha list) for a place and an instant. It returns the facts of the chart only:
 positions, signs, houses, nakshatras, dignities, retrograde, combustion, graha
@@ -58,6 +61,24 @@ class KundaliRequest(_Strict):
         return self
 
 
+MAX_KUNDALIS = 200     # a chart is ~20 kB of JSON: 200 keep a response small
+
+
+class KundaliBatchRequest(_Strict):
+    """The charts of many instants at one place (no ``person`` extras)."""
+    lat: Lat
+    lon: Lon
+    timezone: str = Field(max_length=64)
+    jds: list[JD] = Field(min_length=1, max_length=MAX_KUNDALIS)
+
+    @field_validator("timezone")
+    @classmethod
+    def _known_zone(cls, v: str) -> str:
+        if v not in _TIMEZONES:
+            raise ValueError("unknown IANA timezone")
+        return v
+
+
 def _jsonable(value):
     """Sets (a sign's lords) as sorted lists, keys as text, tuples as lists."""
     if isinstance(value, dict):
@@ -80,6 +101,28 @@ def _place(lat: float, lon: float, tz: str):
 
 def _day(text):
     return dt.datetime.strptime(text, "%Y-%m-%d").date() if text else None
+
+
+@router.post("/v1/kundali/batch")
+def kundali_batch(req: KundaliBatchRequest):
+    from astronomy.astrology.kundali import Kundali
+
+    from ..app import _SWE
+
+    place = _place(req.lat, req.lon, req.timezone)
+    charts = []
+    with _SWE:
+        for jd in req.jds:
+            k = Kundali(jd, None, place)
+            charts.append(_jsonable({
+                "jd": jd,
+                "timezone": k.tz,
+                "planet_data": k.planet_data,
+                "houses": k.houses,
+                "planet_speeds": k.planet_speeds,
+                "planet_latitudes": k.planet_latitudes,
+            }))
+    return {"charts": charts}
 
 
 @router.post("/v1/kundali")

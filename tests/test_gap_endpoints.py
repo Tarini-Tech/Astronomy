@@ -46,3 +46,18 @@ def test_positions_do_not_depend_on_neighbouring_requests():
     a = ephemeris.get_planet_position(JD, 28.6, 77.2, "Moon")
     b = ephemeris.get_planet_position(JD + 20 / 86400, 28.6, 77.2, "Moon")
     assert a != b
+
+
+def test_kundali_batch_equals_single_casts():
+    jds = [JD + i * 0.37 for i in range(5)]
+    body = {"lat": 28.6, "lon": 77.2, "timezone": "Asia/Kolkata"}
+    got = client.post("/v1/kundali/batch", json={**body, "jds": jds}).json()["charts"]
+    assert len(got) == 5
+    for jd, chart in zip(jds, got):
+        assert chart == client.post("/v1/kundali", json={**body, "jd": jd}).json()
+
+
+def test_kundali_batch_is_bounded():
+    r = client.post("/v1/kundali/batch", json={"lat": 28.6, "lon": 77.2, "timezone": "Asia/Kolkata",
+                                                "jds": [JD] * 201})
+    assert r.status_code == 422
