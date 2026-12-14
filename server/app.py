@@ -19,7 +19,8 @@ from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from astronomy.eclipse import Eclipse
-from astronomy.ephemeris import calculate_lagna, get_planet_position, get_sunrise, get_sunset
+from astronomy.ephemeris import (calculate_lagna, get_moonrise, get_moonset, get_planet_position,
+                                  get_sunrise, get_sunset)
 
 from .limits import (MAX_ECLIPSE_DAYS, DaysRequest, EclipsesRequest, PointsRequest,
                      PositionsRequest)
@@ -100,7 +101,9 @@ def chart(req: PointsRequest):
 def days(req: DaysRequest):
     with _SWE:
         return {"days": [{"sunrise": get_sunrise(jd, req.lat, req.lon),
-                          "sunset": get_sunset(jd, req.lat, req.lon)} for jd in req.jds]}
+                          "sunset": get_sunset(jd, req.lat, req.lon),
+                          "moonrise": get_moonrise(jd, req.lat, req.lon),
+                          "moonset": get_moonset(jd, req.lat, req.lon)} for jd in req.jds]}
 
 
 class _Place:

@@ -7,7 +7,8 @@ import datetime as dt
 import json
 
 from astronomy.eclipse import Eclipse
-from astronomy.ephemeris import calculate_lagna, get_planet_position, get_sunrise, get_sunset
+from astronomy.ephemeris import (calculate_lagna, get_moonrise, get_moonset, get_planet_position,
+                                  get_sunrise, get_sunset)
 
 from .conftest import DELHI, JD_FIXTURE
 
@@ -53,7 +54,20 @@ def test_days_bit_equal(client):
     jds = [2461054.5 - 5.5 / 24 + d for d in range(30)]   # local midnights, IST
     r = client.post("/v1/days", json={"jds": jds, **DELHI})
     assert r.json()["days"] == [{"sunrise": get_sunrise(j, DELHI["lat"], DELHI["lon"]),
-                                 "sunset": get_sunset(j, DELHI["lat"], DELHI["lon"])} for j in jds]
+                                 "sunset": get_sunset(j, DELHI["lat"], DELHI["lon"]),
+                                 "moonrise": get_moonrise(j, DELHI["lat"], DELHI["lon"]),
+                                 "moonset": get_moonset(j, DELHI["lat"], DELHI["lon"])} for j in jds]
+
+
+def test_days_moon_fields(client):
+    jds = [2461054.5 - 5.5 / 24 + d for d in range(3)]
+    days = client.post("/v1/days", json={"jds": jds, **DELHI}).json()["days"]
+    for j, d in zip(jds, days):
+        assert list(d) == ["sunrise", "sunset", "moonrise", "moonset"]
+        assert d["sunrise"] == get_sunrise(j, DELHI["lat"], DELHI["lon"])
+        assert d["moonrise"] == get_moonrise(j, DELHI["lat"], DELHI["lon"])
+        assert d["moonset"] == get_moonset(j, DELHI["lat"], DELHI["lon"])
+        assert isinstance(d["moonrise"], float) and isinstance(d["moonset"], float)
 
 
 def test_eclipses_match_library(client):
