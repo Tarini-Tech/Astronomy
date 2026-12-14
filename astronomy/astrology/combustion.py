@@ -14,8 +14,8 @@ ephemeris.get_planet_position, so this module never calls Swiss Ephemeris
 itself and a position cache in front of get_planet_position serves it too.
 """
 from .ephemeris import get_planet_position
-from muhurat_core.generic.location import julian_to_local
-from muhurat_core.generic.logging_config import get_logger
+from astronomy.generic.location import julian_to_local
+from astronomy.generic.logging_config import get_logger
 
 logger = get_logger("muhurat")
 

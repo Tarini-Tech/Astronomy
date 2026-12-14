@@ -53,7 +53,7 @@ def _date_to_jd(date_obj, lon: float = 0.0) -> float:
     Mean midnight (00:00 UT shifted by lon/15 hours) is before sunrise at
     every non-polar latitude.
     """
-    from muhurat_core.generic.location import julday
+    from astronomy.generic.location import julday
 
     if isinstance(date_obj, str):
         from datetime import date as _date
@@ -101,7 +101,7 @@ def get_named_muhurats(date, place) -> list[dict]:
             ``is_day``: ``True`` for the 15 day muhurats, ``False`` for
             the 15 night muhurats.
     """
-    # Lazy-import here so ``import muhurat_core.astrology.named_muhurats``
+    # Lazy-import here so ``import astronomy.astrology.named_muhurats``
     # doesn't trigger swisseph at module import.
     from . import ephemeris
 

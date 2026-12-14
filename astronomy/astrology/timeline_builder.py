@@ -2,9 +2,10 @@
 Timeline building and panchang element processing
 """
 import heapq
-from muhurat_core.generic.logging_config import get_logger
-from muhurat_core.generic.location import julian_to_local
-from muhurat_core.astrology.muhurat import Muhurat
+from astronomy.generic.logging_config import get_logger
+from astronomy.generic.location import julian_to_local
+from astronomy.astrology.muhurat import Muhurat
+from astronomy.astrology.nakshatra import Nakshatra
 
 logger = get_logger("panchang-service.timeline")
 
@@ -48,6 +49,7 @@ def build_panchang_elements_list(muhurat, sunrise_jd, next_sunrise_jd, timezone_
         # Track special yogas and doshas with their timings
         # Store list of periods for each yoga/dosha to handle non-consecutive occurrences
         yoga_dosha_periods = {}  # Key: yoga_name, Value: list of {start_jd, end_jd, panchang_combo}
+        segments = []  # facts per panchang segment, for the backend's yogas
         
         # Format datetime helper
         def format_datetime(jd, tz_str):
@@ -81,9 +83,22 @@ def build_panchang_elements_list(muhurat, sunrise_jd, next_sunrise_jd, timezone_
                 yoga = pchg_obj.ret_yoga()
                 vaar = pchg_obj.ret_vaar()
                 
-                # Get special yogas for this panchang combination
-                from muhurat_core.interpretation.special_yogas import check_special_yogas
-                score_yoga, description_supportive, description_prohibitive = check_special_yogas(pchg_obj)
+                # Special yogas and doshas are interpretation: the private
+                # backend adds them to yogas_doshas from these segments. The
+                # engine returns none.
+                _sun_nak = Nakshatra(pchg_obj.pchg_sun_position)
+                segments.append({
+                    'start_jd': jd_start, 'end_jd': jd_end,
+                    'tithi': tithi, 'tithi_num': pchg_obj.pchg_tithi.get_tithi_num(),
+                    'paksha': paksha, 'nakshatra': nakshatra, 'karana': karana,
+                    'yoga': yoga, 'vaar': vaar, 'var_num': pchg_obj.pchg_vaar.get_var_num(),
+                    'nakshatra_num': pchg_obj.pchg_nakshatra.get_nakshatra_num(),
+                    'sun_nakshatra': _sun_nak.get_nakshatra(),
+                    'sun_nakshatra_num': _sun_nak.get_nakshatra_num(),
+                    'moon_longitude': pchg_obj.pchg_moon_position,
+                    'sun_longitude': pchg_obj.pchg_sun_position,
+                })
+                score_yoga, description_supportive, description_prohibitive = 0, "", ""
                 
                 # Track supportive yogas
                 if description_supportive:
@@ -252,7 +267,8 @@ def build_panchang_elements_list(muhurat, sunrise_jd, next_sunrise_jd, timezone_
         
         return {
             'panchang_elements': panchang_elements,
-            'yogas_doshas': yogas_doshas
+            'yogas_doshas': yogas_doshas,
+            'segments': segments,
         }
         
     except Exception as e:
@@ -346,7 +362,7 @@ def build_chronological_timeline_with_energy(day_timeline, muhurat_data, timezon
         - energy, favorable_activities, activities_to_avoid (LLM-generated)
     """
     try:
-        from muhurat_core.generic.location import julian_to_local
+        from astronomy.generic.location import julian_to_local
         
         logger.info("Building chronological timeline with sweep-line algorithm")
         

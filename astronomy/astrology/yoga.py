@@ -5,7 +5,7 @@ Class for Panchang component Yoga
 """
 
 # Import centralized logging
-from muhurat_core.generic.logging_config import get_logger
+from astronomy.generic.logging_config import get_logger
 
 logger = get_logger("muhurat")
 

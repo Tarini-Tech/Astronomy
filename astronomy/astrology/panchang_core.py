@@ -23,18 +23,18 @@ grows such an import.
 """
 from datetime import date as _date, datetime, timedelta
 
-from muhurat_core.astrology.chaughadi import Chaughadiya
-from muhurat_core.astrology.ephemeris import (get_moonrise, get_moonset,
+from astronomy.astrology.chaughadi import Chaughadiya
+from astronomy.astrology.ephemeris import (get_moonrise, get_moonset,
                                               get_sunrise, get_sunset)
-from muhurat_core.generic.location import (get_julian_day, julian_to_local,
+from astronomy.generic.location import (get_julian_day, julian_to_local,
                                            local_to_utc)
-from muhurat_core.generic.logging_config import get_logger
-from muhurat_core.generic.place import Place
+from astronomy.generic.logging_config import get_logger
+from astronomy.generic.place import Place
 
-from muhurat_core.astrology.transitions import calculate_ascendant_transitions
+from astronomy.astrology.transitions import calculate_ascendant_transitions
 
-from muhurat_core.astrology.timeline_builder import generate_day_timeline
-from muhurat_core.astrology.vaara_utils import dominant_vaara
+from astronomy.astrology.timeline_builder import generate_day_timeline
+from astronomy.astrology.vaara_utils import dominant_vaara
 
 logger = get_logger("panchang-service.core")
 
@@ -193,7 +193,7 @@ def _month_names(latitude, longitude, sunrise_jd):
     'Jyeshtha (Adhik)' where the true sunrise had already moved past it).
     """
     try:
-        from muhurat_core.astrology.month import MonthCalculator
+        from astronomy.astrology.month import MonthCalculator
         place_obj = Place(latitude=latitude, longitude=longitude)
         month_data = MonthCalculator(place_obj, sunrise_jd).get_month_names() or {}
         return (month_data.get('amanta', {}).get('month_name', 'Unknown'),
@@ -280,6 +280,9 @@ def compute_panchang_core(latitude, longitude, target_date, timezone_str,
                                          place, sunrise_jd, next_sunrise_jd)
     if not isinstance(day_timeline, dict):
         day_timeline = {'panchang_elements': {}, 'yogas_doshas': {}}
+    # Not part of the day's panchang: per-segment facts the private backend
+    # needs to add special yogas and doshas. Returned in the context.
+    segments = day_timeline.pop('segments', [])
     panchang_elements = day_timeline.get('panchang_elements', {})
 
     # dominant_vaara(), not panchang_elements['vaara'][0]: index [0] can be a
@@ -355,6 +358,7 @@ def compute_panchang_core(latitude, longitude, target_date, timezone_str,
         'panchang_data': {'location': location, **day_timeline},
     }
     context = {
+        'segments': segments,
         'day_timeline': day_timeline,
         'muhurat_data': muhurat_data,
         'timezone_str': timezone_str,

@@ -11,8 +11,8 @@ All calculations use the Amanta month system (month starts at Shukla Pratipada)
 because both Vikram and Gujarati year boundaries coincide with Amanta month starts.
 """
 from .month import MonthCalculator
-from muhurat_core.generic.location import revjul
-from muhurat_core.generic.logging_config import get_logger
+from astronomy.generic.location import revjul
+from astronomy.generic.logging_config import get_logger
 
 logger = get_logger("muhurat")
 

@@ -4,12 +4,12 @@ import json
 from .ephemeris import get_planet_position, calculate_lagna
 from .panchang import Panchang
 from .nakshatra import Nakshatra
-from muhurat_core.generic.place import Place
+from astronomy.generic.place import Place
 from .astro_rules import PlanetDictionary, owns_sign
 from .combustion import is_combust
-from muhurat_core.generic.location import julian_to_local
+from astronomy.generic.location import julian_to_local
 # Import centralized logging
-from muhurat_core.generic.logging_config import get_logger
+from astronomy.generic.logging_config import get_logger
 
 logger = get_logger("muhurat")
 
@@ -522,7 +522,7 @@ class PersonKundali(Kundali):
 
     def __init__(self, birth_year, birth_month, birth_day,birth_hour, birth_minute, birth_second,place_of_birth, state, country):
         """Initialize PersonKundali by calling parent Kundali class initialization"""
-        from muhurat_core.generic.location import get_julian_day
+        from astronomy.generic.location import get_julian_day
 
         logger.info("creating kundali")
 
@@ -536,7 +536,7 @@ class PersonKundali(Kundali):
         )
 
         # Convert to UTC and get Julian date
-        from muhurat_core.generic.location import local_to_utc
+        from astronomy.generic.location import local_to_utc
         birth_utc = local_to_utc(birth_time, birth_place.ret_timezone())
         birth_jd = get_julian_day(birth_utc)
 
@@ -637,7 +637,7 @@ class PersonKundali(Kundali):
                         With date range  — same plus 'antardashas' with nested 'pratyantar_dashas'.
         """
         if self.mahadasha_periods is None:
-            from muhurat_core.generic.location import julian_to_local
+            from astronomy.generic.location import julian_to_local
             birth_local = julian_to_local(self.birth_jd, self.tz)
             # 21-yr pre-birth buffer covers the longest possible first dasha (Venus = 20 yrs)
             cycle_start = birth_local - datetime.timedelta(days=21 * 365.25)
@@ -915,7 +915,7 @@ class PersonKundali(Kundali):
         instance = object.__new__(cls)
 
         # Reconstruct Place object
-        from muhurat_core.generic.place import Place
+        from astronomy.generic.place import Place
         try:
             place = Place(
                 place_data.get('city', 'Unknown'),

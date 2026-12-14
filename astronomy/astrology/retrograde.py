@@ -11,8 +11,8 @@ Public API:
     find_retrograde_intervals(start_jd, end_jd, planet_name, place) -> list[dict]
 """
 from .combustion import planet_longitude_and_retrograde
-from muhurat_core.generic.location import julian_to_local
-from muhurat_core.generic.logging_config import get_logger
+from astronomy.generic.location import julian_to_local
+from astronomy.generic.logging_config import get_logger
 
 logger = get_logger("muhurat")
 

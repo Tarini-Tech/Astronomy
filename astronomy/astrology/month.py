@@ -5,8 +5,8 @@ based on sun's position during amavasya and purnima
 from .transitions import find_tithi_transition
 from .ephemeris import get_planet_position
 from .tithi import Tithi
-from muhurat_core.generic.place import Place
-from muhurat_core.generic.logging_config import get_logger
+from astronomy.generic.place import Place
+from astronomy.generic.logging_config import get_logger
 
 logger = get_logger("muhurat")
 

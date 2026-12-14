@@ -22,7 +22,7 @@ from astronomy.eclipse import Eclipse
 from astronomy.ephemeris import (calculate_lagna, get_moonrise, get_moonset, get_planet_position,
                                   get_sunrise, get_sunset)
 
-from .limits import (MAX_ECLIPSE_DAYS, DaysRequest, EclipsesRequest, PointsRequest,
+from .limits import (MAX_ECLIPSE_DAYS, DaysRequest, EclipsesRequest, PanchangRequest, PointsRequest,
                      PositionsRequest)
 from .middleware import BodyLimit
 
@@ -147,6 +147,48 @@ def eclipses(req: EclipsesRequest):
                          for e in found]}
 
 
+def _reference(text: str | None):
+    if text is None:
+        return None
+    if len(text) == 10:
+        try:
+            return dt.date.fromisoformat(text)
+        except ValueError:
+            return False
+    return _parse_local(text) or False
+
+
+@app.post("/v1/panchang")
+def panchang(req: PanchangRequest):
+    """One local day: sunrise/sunset, the five limbs and their transitions,
+    months, samvat, named muhurats, chaughadiya, hora, rahu kaal and the
+    day's time slots, plus the ascendant spans when ``with_lagna``.
+
+    Special yogas and doshas are interpretation and are not computed here:
+    ``yogas_doshas`` is always empty.
+    """
+    from astronomy.astrology.panchang_core import compute_panchang_core
+    try:
+        day = dt.date.fromisoformat(req.date)
+    except ValueError:
+        return _error(422, "invalid_request")
+    if not (1800 <= day.year < 2400):
+        return _error(422, "invalid_request")
+    if req.reference == "sunrise":
+        from astronomy.astrology.panchang_core import sunrise_reference_datetime
+        with _SWE:
+            reference = sunrise_reference_datetime(req.lat, req.lon, day, req.timezone)
+    else:
+        reference = _reference(req.reference)
+    if reference is False:
+        return _error(422, "invalid_request")
+    with _SWE:
+        core, ctx = compute_panchang_core(req.lat, req.lon, day, req.timezone, reference,
+                                          with_lagna=req.with_lagna,
+                                          local_day_anchor=req.local_day_anchor)
+    return {"core": core, "ctx": ctx}
+
+
 def _package_version() -> str:
     import tomllib
     from pathlib import Path
@@ -173,6 +215,12 @@ def source():
 
 # Not /healthz: Cloud Run reserves paths ending in "z" and answers them
 # with 404 at Google's front end, before the request reaches this app.
+from .routes import kundali as _r_kundali, timings as _r_timings, transitions as _r_transitions  # noqa: E402
+
+for _r in (_r_kundali, _r_transitions, _r_timings):
+    app.include_router(_r.router)
+
+
 @app.get("/health")
 def health():
     return {"ok": True}

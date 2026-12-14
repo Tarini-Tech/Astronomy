@@ -10,12 +10,12 @@ This module calculates the following transitions:
 # pylint: disable=c-extension-no-member
 
 import bisect
-from muhurat_core.generic.location import julian_to_local, julday, revjul
+from astronomy.generic.location import julian_to_local, julday, revjul
 from .ephemeris import get_sunrise, calculate_lagna, get_planet_position, get_sunset
 from .tithi import Tithi
-from muhurat_core.generic.place import Place
+from astronomy.generic.place import Place
 # Import centralized logging
-from muhurat_core.generic.logging_config import get_logger
+from astronomy.generic.logging_config import get_logger
 
 logger = get_logger("muhurat")
 
@@ -500,7 +500,7 @@ def get_sankranti(start_jd, end_jd, place):
                 "type": str,                # e.g. "Makara Sankranti", "Mesha Sankranti"
             }
 
-    The instants come from muhurat_core.astrology.sankranti (a binary search
+    The instants come from astronomy.astrology.sankranti (a binary search
     on month.sun_sign, the adhik-maas sign test); they are geocentric, and
     ``place`` only sets the time zone of ``local_dt``.
     """
@@ -590,7 +590,7 @@ def local_midnight_jd(civil_date, timezone):
     """
     import datetime as _dt
     import pytz
-    from muhurat_core.generic.location import get_julian_day
+    from astronomy.generic.location import get_julian_day
 
     zone = pytz.timezone(timezone)
     local = zone.localize(_dt.datetime.combine(civil_date, _dt.time.min))

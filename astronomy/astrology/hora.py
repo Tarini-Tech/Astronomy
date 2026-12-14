@@ -5,10 +5,10 @@ Class for Panchang component Hora
  - Assign planets based on day of week and hora sequence
 """
 import datetime
-from muhurat_core.generic.location import revjul
+from astronomy.generic.location import revjul
 from .ephemeris import get_sunrise, get_sunset
 # Import centralized logging
-from muhurat_core.generic.logging_config import get_logger
+from astronomy.generic.logging_config import get_logger
 
 logger = get_logger("muhurat")
 

@@ -19,12 +19,12 @@ import datetime as dt
 
 import pytz
 
-from muhurat_core import engine_client
-from muhurat_core.astrology.month import get_month_names
-from muhurat_core.astrology.panchang import get_panchangs
-from muhurat_core.astrology.tithi import Tithi
-from muhurat_core.generic.location import get_julian_day
-from muhurat_core.generic.place import Place
+from astronomy.astrology.transitions import graha_longitude
+from astronomy.astrology.month import get_month_names
+from astronomy.astrology.panchang import get_panchangs
+from astronomy.astrology.tithi import Tithi
+from astronomy.generic.location import get_julian_day
+from astronomy.generic.place import Place
 
 SIGNS = ['Mesha', 'Vrishabha', 'Mithuna', 'Karka', 'Simha', 'Kanya',
          'Tula', 'Vrishchika', 'Dhanu', 'Makara', 'Kumbha', 'Meena']
@@ -32,7 +32,7 @@ SIGNS = ['Mesha', 'Vrishabha', 'Mithuna', 'Karka', 'Simha', 'Kanya',
 
 def sun_sign(lat, lon, when_utc) -> str:
     jd = get_julian_day(when_utc.astimezone(pytz.utc))
-    return SIGNS[int(engine_client.positions([jd], ("Sun",))[0]["Sun"] // 30)]
+    return SIGNS[int(graha_longitude(jd, "Sun") // 30)]
 
 
 def compute_days(lat, lon, tz, days):
@@ -78,7 +78,8 @@ def compute_days(lat, lon, tz, days):
                 continue
             day.append((a, b, vara, t, n, y, k, get_julian_day(mid.astimezone(pytz.utc))))
         pending.append(day)
-    sky = iter(engine_client.positions([r[-1] for day in pending for r in day], ("Moon", "Sun")))
+    sky = iter({"Moon": graha_longitude(r[-1], "Moon"), "Sun": graha_longitude(r[-1], "Sun")}
+               for day in pending for r in day)
     out = []
     for day_rows in pending:
         day = []

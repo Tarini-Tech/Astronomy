@@ -13,10 +13,10 @@ returns the previous weekday for a correct sunrise. See local_civil_date().
 import datetime
 from functools import lru_cache
 from .ephemeris import get_sunrise
-from muhurat_core.generic.location import (get_julian_day, julian_to_local,
+from astronomy.generic.location import (get_julian_day, julian_to_local,
                                            local_to_utc)
 # Import centralized logging
-from muhurat_core.generic.logging_config import get_logger
+from astronomy.generic.logging_config import get_logger
 
 logger = get_logger("muhurat")
 
@@ -37,10 +37,10 @@ def _resolve_tz(latitude, longitude):
     that fine.
 
     Imported lazily: Place builds a TimezoneFinder, and vaar.py is imported by
-    muhurat_core.astrology's eager __init__ well before a coordinate exists.
+    astronomy.astrology's eager __init__ well before a coordinate exists.
     """
     try:
-        from muhurat_core.generic.place import Place
+        from astronomy.generic.place import Place
         return Place(latitude=latitude, longitude=longitude).ret_timezone() or 'UTC'
     except Exception:
         logger.warning(

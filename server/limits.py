@@ -72,3 +72,26 @@ class EclipsesRequest(_Strict):
         if v not in _TIMEZONES:
             raise ValueError("unknown IANA timezone")
         return v
+
+
+class PanchangRequest(_Strict):
+    """The panchang of one local day at one place.
+
+    ``reference`` optionally picks the panchang day instead of ``date``: a
+    naive local datetime ('YYYY-MM-DDTHH:MM:SS'), a date, or "sunrise" for
+    one second past ``date``'s local sunrise.
+    """
+    lat: Lat
+    lon: Lon
+    date: str = Field(pattern=r"^\d{4}-\d{2}-\d{2}$")
+    timezone: str = Field(max_length=64)
+    reference: str | None = Field(default=None, max_length=32)
+    with_lagna: bool = False
+    local_day_anchor: bool = True
+
+    @field_validator("timezone")
+    @classmethod
+    def _known_zone(cls, v: str) -> str:
+        if v not in _TIMEZONES:
+            raise ValueError("unknown IANA timezone")
+        return v

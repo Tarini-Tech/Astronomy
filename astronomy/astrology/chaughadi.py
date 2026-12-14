@@ -2,7 +2,7 @@ from .transitions import calculate_chaughadi_transitions
 from .ephemeris import get_sunrise, get_sunset
 import bisect
 # Import centralized logging
-from muhurat_core.generic.logging_config import get_logger
+from astronomy.generic.logging_config import get_logger
 
 logger = get_logger("muhurat")
 

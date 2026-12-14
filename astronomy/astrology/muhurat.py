@@ -2,10 +2,9 @@ import datetime
 import heapq
 from concurrent.futures import ThreadPoolExecutor, wait, as_completed
 import os
-from muhurat_core.generic.secret_manager import get_secure_config
 
-from muhurat_core.generic.place import Place
-from muhurat_core.generic.location import get_place_time, julian_to_local
+from astronomy.generic.place import Place
+from astronomy.generic.location import get_place_time, julian_to_local
 from .panchang import Panchang
 from .ephemeris import get_sunrise
 from .kundali import PersonKundali
@@ -13,17 +12,9 @@ from .transitions import calculate_panchang_transitions, calculate_ascendant_tra
     calculate_sunrise_transitions
 
 # Import centralized logging
-from muhurat_core.generic.logging_config import get_logger
+from astronomy.generic.logging_config import get_logger
 
 logger = get_logger("muhurat")
-
-# Initialize secure configuration
-secure_config = None
-try:
-    secure_config = get_secure_config()
-    logger.info(" Muhurat using secure configuration")
-except Exception as e:
-    logger.warning(f"Secret Manager unavailable: {str(e)}")
 
 class Muhurat:
 

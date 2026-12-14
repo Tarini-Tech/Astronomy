@@ -1,17 +1,17 @@
 # pylint: disable=c-extension-no-member
 from .ephemeris import get_planet_position
-from muhurat_core.generic.place_time import PlaceTime
+from astronomy.generic.place_time import PlaceTime
 from .nakshatra import Nakshatra
 from .tithi import Tithi
 from .yoga import Yoga
 from .karana import Karana
 from .vaar import Vaar
 import pytz
-from muhurat_core.generic.place import Place
-from muhurat_core.generic.location import get_julian_day, julian_to_local
+from astronomy.generic.place import Place
+from astronomy.generic.location import get_julian_day, julian_to_local
 from .transitions import calculate_panchang_transitions
 # Import centralized logging
-from muhurat_core.generic.logging_config import get_logger
+from astronomy.generic.logging_config import get_logger
 
 logger = get_logger("muhurat")
 

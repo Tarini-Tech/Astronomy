@@ -43,7 +43,7 @@ import threading
 from collections import OrderedDict
 from contextlib import contextmanager
 
-from muhurat_core.generic.logging_config import get_logger
+from astronomy.generic.logging_config import get_logger
 
 logger = get_logger("muhurat")
 
@@ -141,37 +141,3 @@ def clear():
     """Forget everything held in memory (tests; never needed in production)."""
     with _lock:
         _blocks.clear()
-
-
-# ---------------------------------------------------------------------------
-# planet_position table: drained, never read or written (see module docstring)
-# ---------------------------------------------------------------------------
-
-def _get_db():
-    """Lazy import so this module works without a configured Flask app."""
-    from muhurat_core.database.db_config import db, PlanetPosition
-    return db, PlanetPosition
-
-
-def purge_unused(max_age_hours=24, session=None, dry_run=False):
-    """Delete ``planet_position`` rows whose ``last_used_at`` is more than
-    ``max_age_hours`` old. Nothing refreshes ``last_used_at`` any more, so this
-    empties the table of rows left from when it backed the cache.
-
-    Run by the weekly cleanup (utils/cache_cleanup.py) and the maintenance
-    scope ``planet_position``. Returns
-    ``{"deleted": n}``, or ``{"would_delete": n}`` when ``dry_run``.
-    """
-    import datetime as _dt
-    db, PlanetPosition = _get_db()
-    session = session or db.session
-    cutoff = (_dt.datetime.now(_dt.timezone.utc)
-              - _dt.timedelta(hours=max_age_hours))
-    query = session.query(PlanetPosition).filter(PlanetPosition.last_used_at < cutoff)
-    if dry_run:
-        return {"would_delete": query.count(), "cutoff_utc": cutoff.isoformat()}
-    deleted = query.delete(synchronize_session=False)
-    session.commit()
-    logger.info("position_cache: purged %d planet_position rows unused since %s",
-                deleted, cutoff.isoformat())
-    return {"deleted": deleted, "cutoff_utc": cutoff.isoformat()}
