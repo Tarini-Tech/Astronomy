@@ -5,3 +5,4 @@ pyswisseph==2.10.3.2
 pytz==2023.3            # same as the backend: identical local times in phase B
 fastapi
 uvicorn
+timezonefinder>=6.5
