@@ -13,6 +13,7 @@ Ephemeris lock (server.app._SWE) while it computes.
     POST /v1/months              amanta and purnimanta month names at each instant
     POST /v1/combustion/intervals   combustion intervals of grahas over a range
     POST /v1/combustion/status      combustion status of a graha at each instant
+    POST /v1/retrograde/intervals   retrograde (vakri) intervals of grahas over a range
 
 Interpretation (what a muhurat or limb means for an act) is not computed here.
 """
@@ -119,6 +120,15 @@ class CombustionRequest(_Located):
     start_jd: JD
     end_jd: JD
     grahas: list[CombustibleGraha] = Field(min_length=1, max_length=MAX_COMBUSTION_GRAHAS)
+
+
+RetrogradeGraha = Literal["Mars", "Mercury", "Jupiter", "Venus", "Saturn"]
+
+
+class RetrogradeRequest(_Located):
+    start_jd: JD
+    end_jd: JD
+    grahas: list[RetrogradeGraha] = Field(min_length=1, max_length=5)
 
 
 class CombustionItem(_Strict):
@@ -369,6 +379,25 @@ def combustion_intervals(req: CombustionRequest):
                            "start_local": iv["start_local_dt"].isoformat(),
                            "end_local": iv["end_local_dt"].isoformat()}
                           for iv in find_combustion_intervals(req.start_jd, req.end_jd,
+                                                              graha, place)]
+    return {"intervals": out}
+
+
+@router.post("/v1/retrograde/intervals")
+def retrograde_intervals(req: RetrogradeRequest):
+    """``find_retrograde_intervals(start, end, graha, place)`` per graha. The
+    local datetimes of each interval are ISO strings in the request's zone."""
+    from astronomy.astrology.retrograde import find_retrograde_intervals
+    from ..app import _SWE, _error
+    if req.end_jd <= req.start_jd or req.end_jd - req.start_jd > MAX_COMBUSTION_DAYS:
+        return _error(422, "invalid_range")
+    place, out = _place(req), {}
+    with _SWE:
+        for graha in dict.fromkeys(req.grahas):
+            out[graha] = [{**{k: v for k, v in iv.items() if not k.endswith("_dt")},
+                           "start_local": iv["start_local_dt"].isoformat(),
+                           "end_local": iv["end_local_dt"].isoformat()}
+                          for iv in find_retrograde_intervals(req.start_jd, req.end_jd,
                                                               graha, place)]
     return {"intervals": out}
 

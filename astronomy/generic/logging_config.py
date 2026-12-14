@@ -1,69 +1,25 @@
-# logging_config.py (in your project root)
-import os
+"""Logging for the package: standard error only.
+
+The service runs in a read-only container, so nothing here writes a file or
+creates a directory.
+"""
 import logging
-import logging.handlers
-from pathlib import Path
 
 
 def setup_logging(name=None, log_level=logging.INFO):
-    """
-    Set up centralized logging for the entire application
-
-    Args:
-        name: Logger name (usually __name__)
-        log_level: Logging level
-
-    Returns:
-        Logger instance
-    """
-    # Get project root directory (where this file is located)
-    PROJECT_ROOT = Path(__file__).parent.absolute()
-
-    # Create logs directory in project root
-    log_dir = PROJECT_ROOT / "logs"
-    log_dir.mkdir(exist_ok=True)
-
-    # Configure logger
-    logger = logging.getLogger(name or "muhurat_app")
-
-    # Avoid duplicate handlers if logger already configured
+    logger = logging.getLogger(name or "astronomy")
     if logger.handlers:
         return logger
-
     logger.setLevel(log_level)
-
-    # Create formatters
-    detailed_formatter = logging.Formatter(
-        '%(asctime)s - %(name)s - %(levelname)s - %(filename)s:%(lineno)d - %(message)s',
-        datefmt='%Y-%m-%d %H:%M:%S'
-    )
-
-    simple_formatter = logging.Formatter(
-        '%(asctime)s - %(levelname)s - %(message)s',
-        datefmt='%H:%M:%S'
-    )
-
-    # File handler - all logs go to main logs folder
-    file_handler = logging.handlers.RotatingFileHandler(
-        log_dir / "muhurat_app.log",
-        maxBytes=10 * 1024 * 1024,  # 10MB
-        backupCount=5
-    )
-    file_handler.setLevel(logging.DEBUG)
-    file_handler.setFormatter(detailed_formatter)
-
-    # Console handler - only important logs
-    console_handler = logging.StreamHandler()
-    console_handler.setLevel(logging.INFO)
-    console_handler.setFormatter(simple_formatter)
-
-    # Add handlers to logger
-    logger.addHandler(file_handler)
-    logger.addHandler(console_handler)
-
+    handler = logging.StreamHandler()
+    handler.setLevel(log_level)
+    handler.setFormatter(logging.Formatter(
+        "%(asctime)s - %(levelname)s - %(message)s", datefmt="%H:%M:%S"))
+    logger.addHandler(handler)
+    logger.propagate = False
     return logger
 
 
 def get_logger(name=None):
-    """Get a logger instance with centralized configuration"""
+    """Get a logger instance with the package's configuration."""
     return setup_logging(name)
