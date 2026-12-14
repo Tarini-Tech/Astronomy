@@ -1,4 +1,5 @@
-# Plug the planet position cache (±1 minute reuse, in memory only) into
-# ephemeris. ephemeris only exposes the hook; the cache stays in this package.
-from . import ephemeris as _ephemeris, position_cache as _position_cache
-_ephemeris.set_position_cache(_position_cache)
+# No planet position cache is plugged in. A position reused from within a
+# minute depends on what else the process computed before it, so a service
+# shared by many callers would answer differently under different load. Every
+# position is computed exactly (position_cache.py stays for callers that opt in
+# with ephemeris.set_position_cache).
