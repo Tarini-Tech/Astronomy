@@ -9,11 +9,9 @@ yielding 30 named slots in total. Day muhurat lengths are
 (see ``chaughadi.py``).
 
 Names are Muhurta Chintamani's own, in its order: MC 6.52 for the day,
-MC 6.53 for the night. They match the ``rdfs:label`` of the ``va:Muhurta``
-individuals in ``ontology/abox/muhurta.ttl`` (IRI ``va:Muhurta_<name>``).
-No muhurat carries a blanket auspicious/inauspicious label: MC gives
+MC 6.53 for the night. No muhurat carries a blanket auspicious/inauspicious label: MC gives
 none. What MC grades is a muhurat on a given weekday (MC 6.54), and that
-lives in the graph, not here.
+is not graded here.
 
 This module's public function ``get_named_muhurats`` is intentionally
 ``swisseph``-free at the call site — heavy ephemeris work happens

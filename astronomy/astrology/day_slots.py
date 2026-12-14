@@ -7,10 +7,10 @@ The Sun's sign is read at the slot's middle, as build_slots.py always has: a
 sankranti is not a cut.
 
 Sunset is not a cut here. Whoever needs daylight cuts at the day's sunset
-(build_slots.py does, for an event declaring va:DaypartCheck).
+(the caller does, for an event that needs daylight only).
 
-The computation is the one build_slots.py ran inline; it lives here so the
-day store (muhurat_core/database/panchang_days.py) can write it once per place
+The computation lives here so the
+day store (the caller's) can write it once per place
 and day for every caller.
 """
 from __future__ import annotations

@@ -1,6 +1,6 @@
-"""The backend's single entry point to Swiss Ephemeris astronomy.
+"""The single entry point to Swiss Ephemeris astronomy.
 
-Everything in the backend that needs a planet position, lagna, a rise/set time
+Everything that needs a planet position, lagna, a rise/set time
 or an eclipse imports it from here (or from ``eclipse``), never from
 ``swisseph`` directly (Tests/test_swisseph_boundary.py enforces that).
 

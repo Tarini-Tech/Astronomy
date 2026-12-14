@@ -2,8 +2,7 @@
 Class for Nakshatra
  - Calculate Nakshatra using planet position
 
-Tara bala, which judges a nakshatra for a native, is private:
-muhurat_core.interpretation.bala.
+Tara bala, which judges a nakshatra for a native, is not computed here.
 """
 
 class Nakshatra:

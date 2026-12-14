@@ -1,8 +1,8 @@
 """Counting forwards around the rashi and nakshatra cycles.
 
 The rest of the library counts BACKWARDS — given two signs it returns the
-position of one from the other (``interpretation.chandrabala.calculate_chandra_bala``),
-and given two stars it returns the tara (``interpretation.bala.tara_bala``). This module goes
+position of one from the other (the application's chandra bala rule),
+and given two stars it returns the tara (the application's tara bala rule). This module goes
 the other way: given a starting sign or star and a position, it names the one
 that stands there.
 
@@ -29,7 +29,7 @@ RASHIS = [
 ]
 
 # Sanskrit names, in the same order, so a caller holding either vocabulary can
-# count. The graph uses these; muhurat_core uses the English above.
+# count. Callers that use Sanskrit names take these; the English above is the engine's.
 RASHIS_SANSKRIT = [
     "Mesha", "Vrishabha", "Mithuna", "Karka", "Simha", "Kanya",
     "Tula", "Vrishchika", "Dhanu", "Makara", "Kumbha", "Meena",
@@ -46,7 +46,7 @@ NAKSHATRAS = [
     "Revati",
 ]
 
-# Spellings that appear in the graph and in older data files.
+# Spellings that appear in older data files.
 _NAKSHATRA_ALIASES = {
     "Dhanishtha": "Dhanishta", "Mrigashirsha": "Mrigashira", "Moola": "Mula",
     "Jyestha": "Jyeshtha", "Shatabhishak": "Shatabhisha", "Ashvini": "Ashwini",
@@ -81,7 +81,7 @@ def nth_sign_from(sign, n):
 
 
 def nth_rashi_from(rashi, n):
-    """As `nth_sign_from`, in Sanskrit names — the vocabulary the graph uses.
+    """As `nth_sign_from`, in Sanskrit names — the vocabulary many sources use.
 
     ``nth_rashi_from("Vrishchika", 3)`` -> ``"Makara"``.
     """
@@ -93,7 +93,7 @@ def nth_nakshatra_from(nakshatra, n):
 
     ``nth_nakshatra_from("Anuradha", 3)`` -> ``"Mula"``. The tara of the result
     is ``((n - 1) % 9) + 1`` and its turn ``((n - 1) // 9) + 1``, which is the
-    inverse of ``interpretation.bala.tara_bala``.
+    inverse of the application's tara bala rule.
     """
     return _nth(NAKSHATRAS, _NAKSHATRA_ALIASES, nakshatra, n, "nakshatra")
 
@@ -128,7 +128,7 @@ def position_of_sign(start, sign):
 
 def position_of_nakshatra(start, nakshatra):
     """The inverse for stars: ``position_of_nakshatra("Anuradha", "Mula")`` ->
-    ``3``. Always 1..27. This is the count `interpretation.bala.tara_bala` reduces to a
+    ``3``. Always 1..27. This is the count the application's tara bala rule reduces to a
     tara and a turn.
     """
     a = _index(NAKSHATRAS, _NAKSHATRA_ALIASES, start, "nakshatra")

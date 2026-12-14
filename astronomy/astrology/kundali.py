@@ -187,7 +187,7 @@ class Kundali:
             # Swakshetra is a separate fact from `dignity`, which is a single
             # string and cannot carry both: Mercury in Virgo reports 'exalted'
             # and Rahu in Aquarius 'friend', yet both own the sign. See
-            # astro_rules.OWN_SIGNS, which mirrors va:hasOwnSign in the graph.
+            # astro_rules.OWN_SIGNS, the classical own-sign table.
             self.planet_data[planet]['own sign'] = owns_sign(planet, SIGNS[sign_num]['name'])
         self.planet_data[planet]['sign'] = SIGNS[sign_num]
         self.planet_data[planet]['retrograde'] = self._resolve_retrograde(
@@ -355,7 +355,7 @@ class Kundali:
         """Build a Kundali representing the D{varga_n} chart of `natal_kundali`.
 
         Each planet's natal sign + degree-within-sign is mapped to a divisional sign
-        per the rule for varga_n (see muhurat_core/astrology/varga.py). The planet is
+        per the rule for varga_n (see varga.py). The planet is
         placed at 15° (mid-sign) of its divisional sign — degree-within-divisional-sign
         is not classically defined for varga charts, so nakshatra/dignity fields on
         the resulting Kundali should not be relied on for divisional interpretation.
@@ -549,72 +549,10 @@ class PersonKundali(Kundali):
         from .varga import SUPPORTED_VARGAS
         self.divisional_charts = {n: None for n in SUPPORTED_VARGAS if n != 1}
 
-    def eval_suitability(self,pchg_list,tag=""):
-
-        pchg_list_upd = []
-
-        for i, panchang_entry in enumerate(pchg_list):
-            score = 0
-
-            jd_start = panchang_entry[0]
-            jd_end = panchang_entry[1]
-            pchg = panchang_entry[2]
-            current_score = panchang_entry[3]
-            description = panchang_entry[4]
-
-            kundali_bala_descriptions = []
-
-            if tag != "" :
-                prefix = tag + "-"
-            else:
-                prefix = ""
-
-            try:
-                from muhurat_core.interpretation.bala import (
-                    chandra_bala_from_birth, tara_bala_from_birth)
-                chandra_bala_result = chandra_bala_from_birth(pchg, self)
-                if chandra_bala_result:
-                    position_from_birth, indication = chandra_bala_result
-                    is_favorable = indication['is_auspicious']
-
-                    if not is_favorable:
-                        score -= 10
-                        kundali_bala_descriptions.append(
-                            f"{prefix}Chandra Bala: Position {position_from_birth} ({indication['label']}) "
-                            f"- Unfavorable (-10 points) {indication['reason']}, {indication['effect']}")
-                    else:
-                        kundali_bala_descriptions.append(
-                            f"{prefix}Chandra Bala: Position {position_from_birth} ({indication['label']}) "
-                            f"- Favourable {indication['reason']}, {indication['effect']}")
-
-                # Calculate Tara Bala
-                tara_bala_result = tara_bala_from_birth(pchg, self)
-                if tara_bala_result:
-                    tara_bala, tara_name, is_favorable, indication, _turn = tara_bala_result
-                    if is_favorable == "Auspicious":
-                        score += 5
-                    elif is_favorable == "Inauspicious":
-                        score -= 5
-                    kundali_bala_descriptions.append(
-                        f"{prefix}Tara Bala: {tara_name} Tara - {is_favorable}: {indication}")
-
-                description = description + "\n" + "\n".join(kundali_bala_descriptions)
-                current_score += score
-
-                pchg_entry = (jd_start,
-                              jd_end,
-                              pchg,
-                              current_score,
-                              description)
-
-                pchg_list_upd.append(pchg_entry)
-
-            except Exception as e:
-                logger.error(f"Error calculating birth-based factors: {str(e)}")
-                return pchg_list
-        # Sort pchg_list by score in descending order
-        pchg_list_upd.sort(key=lambda x: x[3], reverse=True)  # x[3] is the score in the tuple
-        return pchg_list_upd
+    def eval_suitability(self, pchg_list, tag=""):
+        """Birth-based scoring is interpretation and lives in the application,
+        not here: the list is returned unchanged."""
+        return pchg_list
 
     def get_mahadasha_periods(self, start_date=None, end_date=None):
         """

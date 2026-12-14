@@ -24,7 +24,7 @@ _VALID_ECLIPSE_TYPES = {'solar', 'lunar', 'both'}
 # ---------------------------------------------------------------------------
 
 # Time conversions are done here with Swiss Ephemeris' own julday/revjul and
-# pytz, so this module needs nothing from the rest of the backend.
+# pytz, so this module needs nothing from the rest of the package.
 
 def _local_to_utc(local_time, timezone):
     """Naive local datetime in ``timezone`` -> tz-aware UTC datetime."""

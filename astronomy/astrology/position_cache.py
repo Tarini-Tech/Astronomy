@@ -1,6 +1,6 @@
 """Planet position cache: reuse a position computed within ±1 minute.
 
-``muhurat_core/astrology/__init__.py`` registers this module with
+the application registers this module with
 ``ephemeris.set_position_cache``, so ``ephemeris.get_planet_position`` asks it
 before calling Swiss Ephemeris. ``ephemeris`` never imports this module. A
 position held whose time is within ``REUSE_WINDOW_DAYS`` of the requested

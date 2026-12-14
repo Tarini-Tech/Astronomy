@@ -44,11 +44,6 @@ class Muhurat:
         }
         return asc[asc_name]
 
-    def eval_panchak(self, panchak_num):
-        """Kept for callers; the rule lives in muhurat_core.interpretation.panchak."""
-        from muhurat_core.interpretation.panchak import panchak_name
-        return panchak_name(panchak_num)
-
     def get_panchang_details(self, jd, jd_next):
         """
         Calculate panchang_service details and suitability score for a given time period.
@@ -275,14 +270,6 @@ class Muhurat:
                 description.append(
                     f"Vaar: {vaar} - {self.suitability_matrix['weekday'][vaar]['suitability']}: {self.suitability_matrix['weekday'][vaar]['reference']}")
 
-            from muhurat_core.interpretation.special_yogas import check_special_yogas
-            score_adj, desc_supportive, desc_prohibitive = check_special_yogas(pchg)
-            score += score_adj
-            if desc_supportive:
-                description.append(desc_supportive)
-            if desc_prohibitive:
-                description.append(desc_prohibitive)
-
             description = "\n".join(description)
 
 
@@ -401,31 +388,15 @@ class Muhurat:
                             # For the last ascendant, use the end time of the panchang_service slot
                             asc_end_time = jd_end
 
-                        # Calculate panchak
-                        from muhurat_core.interpretation.panchak import panchak_base
-                        panchak_value = (panchak_base(pchg) + self.asc_num(asc_name)) % 9
-                        panchak_name = self.eval_panchak(panchak_value)
-
-                        logger.debug(
-                            f"Ascendant {asc_name}: panchak_value={panchak_value}, panchak_name={panchak_name}")
-
-                        # Check if panchak is problematic
-                        if panchak_name != "Good" and self.suitability_matrix != "":
-                            # Get panchak severity
-                            panchak_deduction = self.get_panchak_severity(panchak_name)
-                                # Update the panchang_service entry in the list
-                        elif panchak_name != "Good" and self.suitability_matrix == "":
-                        #     get generic panchak severity
-                            panchak_deduction = 20
-                        else:
-                            panchak_deduction = 0
+                        # Scoring and panchak are interpretation: the caller does them.
+                        panchak_name = "Good"
+                        panchak_deduction = 0
 
                         # Update the score
                         new_score = current_score - panchak_deduction
 
                         # Update the description with panchak dosha information
-                        panchak_descriptions = [f"Panchak dosha: {panchak_name}"]
-                        updated_description = description + "\n" + "\n".join(panchak_descriptions)
+                        updated_description = description
 
                         muh = (julian_to_local(asc_start_time, pchg.ret_timezone()).strftime("%d-%m-%Y %H:%M"),
                                julian_to_local(asc_end_time, pchg.ret_timezone()).strftime("%d-%m-%Y %H:%M"),
@@ -447,11 +418,6 @@ class Muhurat:
     # retrieve muhurat list
     def get_muhurat(self):
         return self.muh_list
-
-    def get_panchak_severity(self, panchak_name):
-        """Kept for callers; the rule lives in muhurat_core.interpretation.panchak."""
-        from muhurat_core.interpretation.panchak import panchak_severity
-        return panchak_severity(panchak_name, self.suitability_matrix)
 
     def add_kundali(self, tag, kundali:PersonKundali):
 

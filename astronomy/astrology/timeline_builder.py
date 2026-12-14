@@ -49,7 +49,7 @@ def build_panchang_elements_list(muhurat, sunrise_jd, next_sunrise_jd, timezone_
         # Track special yogas and doshas with their timings
         # Store list of periods for each yoga/dosha to handle non-consecutive occurrences
         yoga_dosha_periods = {}  # Key: yoga_name, Value: list of {start_jd, end_jd, panchang_combo}
-        segments = []  # facts per panchang segment, for the backend's yogas
+        segments = []  # facts per panchang segment, for the caller's yogas
         
         # Format datetime helper
         def format_datetime(jd, tz_str):
@@ -69,8 +69,7 @@ def build_panchang_elements_list(muhurat, sunrise_jd, next_sunrise_jd, timezone_
                 
                 # Get panchang elements from the panchang object
                 tithi = pchg_obj.ret_tithi()
-                # A tithi name alone ('Panchami') is ambiguous — the ontology,
-                # and every classical rule keyed on a tithi, distinguishes
+                # A tithi name alone ('Panchami') is ambiguous — every classical rule keyed on a tithi, distinguishes
                 # Shukla from Krishna. Callers already read this key off the
                 # tithi entries; it simply was never written, so they all saw
                 # 'Unknown'.
@@ -83,8 +82,7 @@ def build_panchang_elements_list(muhurat, sunrise_jd, next_sunrise_jd, timezone_
                 yoga = pchg_obj.ret_yoga()
                 vaar = pchg_obj.ret_vaar()
                 
-                # Special yogas and doshas are interpretation: the private
-                # backend adds them to yogas_doshas from these segments. The
+                # Special yogas and doshas are interpretation: the caller adds them to yogas_doshas from these segments. The
                 # engine returns none.
                 _sun_nak = Nakshatra(pchg_obj.pchg_sun_position)
                 segments.append({

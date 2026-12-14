@@ -111,7 +111,7 @@ def test_floats_round_trip_through_json():
 def test_golden_matches_library(client):
     """tests/golden.json is what the live smoke test expects from a deployed
     instance. It must be what this code computes: a change that moves it is a
-    change that moves results (bump the backend's CALC_VERSION with it)."""
+    change that moves results (callers' stored results move with it)."""
     from .smoke_live import GOLDEN, REQUESTS
     golden = json.loads(GOLDEN.read_text())
     for path, body in REQUESTS.items():

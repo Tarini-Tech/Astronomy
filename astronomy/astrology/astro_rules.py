@@ -205,11 +205,9 @@ class PlanetDictionary:
 # ---------------------------------------------------------------------------
 # Swakshetra (own sign), exaltation and debilitation — BPHS Ch. 4.
 #
-# These mirror ontology/abox/graha.ttl exactly: va:hasOwnSign,
-# va:hasExaltationSign, va:hasDebilitationSign. The graph is the authority and
-# Tests/test_dignity_graph_sync.py fails if the two ever drift, because a
-# va:DignityCondition (Ruchaka, Hamsa, Neechabhanga, ...) is answered from the
-# chart and would otherwise judge a yoga on facts the graph never asserted.
+# Own sign, exaltation and debilitation as the classical text gives them.
+# Dignity conditions (Ruchaka, Hamsa, Neechabhanga, ...) are answered from the
+# chart using these.
 #
 # Own-sign is a SEPARATE question from the `dignity` string, and cannot be
 # derived from it:
@@ -234,7 +232,7 @@ OWN_SIGNS = {
     "Ketu":    ("Scorpio",),
 }
 
-# Rahu and Ketu carry no exaltation or debilitation in the graph, so they are
+# Rahu and Ketu carry no exaltation or debilitation here, so they are
 # absent here rather than given a disputed sign.
 EXALTATION_SIGNS = {
     "Sun": "Aries", "Moon": "Taurus", "Mars": "Capricorn", "Mercury": "Virgo",
@@ -256,9 +254,8 @@ DEBILITATION_SIGNS = {
 # it owns. Both facts are true at once, and conflating them made an Aquarius
 # lagna inherit Rahu's strength instead of Saturn's.
 #
-# The graph asserts va:hasOwnSign for the nodes alongside the classical owners
-# and has no term distinguishing primary from secondary lordship, so the
-# distinction lives here for now.
+# The nodes are listed alongside the classical owners; primary and secondary
+# lordship are told apart here.
 SECONDARY_LORDS = ("Rahu", "Ketu")
 
 

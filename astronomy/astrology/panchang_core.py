@@ -144,10 +144,9 @@ def _first_name(elements, key, field='name', default='Unknown'):
 def lagna_spans(place, sunrise_jd, next_sunrise_jd, timezone_str):
     """The rashi occupying the ascendant, as spans across the panchang day.
 
-    The lagna matters because a *shunya* (void) rashi is a shunya LAGNA: the
-    ontology asserts the sign, and the application is expected to compare the
-    computed ascendant against it (see va:combinesRashi's comment in
-    ontology.ttl). Without this, every shunya-rashi rule is unmatchable.
+    The lagna matters because a *shunya* (void) rashi is a shunya LAGNA: a
+    rule can name the sign, and the caller is expected to compare the computed
+    ascendant against it. Without this, every shunya-rashi rule is unmatchable.
 
     ``calculate_ascendant_transitions`` returns transition POINTS —
     ``[jd, incoming_sign, degrees_into_it]`` — not spans, so consecutive points
@@ -280,7 +279,7 @@ def compute_panchang_core(latitude, longitude, target_date, timezone_str,
                                          place, sunrise_jd, next_sunrise_jd)
     if not isinstance(day_timeline, dict):
         day_timeline = {'panchang_elements': {}, 'yogas_doshas': {}}
-    # Not part of the day's panchang: per-segment facts the private backend
+    # Not part of the day's panchang: per-segment facts the caller
     # needs to add special yogas and doshas. Returned in the context.
     segments = day_timeline.pop('segments', [])
     panchang_elements = day_timeline.get('panchang_elements', {})
