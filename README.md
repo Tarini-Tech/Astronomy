@@ -8,8 +8,7 @@ Sidereal (Lahiri ayanamsa) astronomy on the [Swiss Ephemeris](https://www.astro.
   sunset, moonrise and moonset (Hindu rising: disc centre, no refraction),
   and eclipse search (`get_eclipses`).
 - **`astronomy.eclipse`**: `Eclipse(start, end, place, "solar" | "lunar" | "both")`
-  returns each eclipse's contact times, magnitude, local visibility and Sutak
-  timings.
+  returns each eclipse's contact times, magnitude and local visibility.
 
 ## Install
 

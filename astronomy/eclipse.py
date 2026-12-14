@@ -1,19 +1,9 @@
 """
-Module for predicting solar and lunar eclipses with Vedic Sutak timings.
+Module for predicting solar and lunar eclipses.
 
 Provides full contact-phase timings (C1–C4 for solar, U1–U6 for lunar),
-accurate magnitudes, local visibility assessment, and Sutak (inauspicious
-observance period) timings calculated using seasonal prahar lengths.
-
-Sutak rules (Vedic):
-  Solar (all types):  4 day-prahars before first contact (C1)
-  Lunar – Total:      3 night-prahars before sparsha (umbral first contact, U1)
-  Lunar – Partial:    1 night-prahar  before sparsha (U1)
-  Lunar – Penumbral:  No Sutak (not visible to naked eye)
-  Vulnerable groups (children <5, elderly, sick): 1 prahar only
-  Sutak ends at last contact (moksha): C4 for solar, U4 for lunar
-  All contacts are the VISIBLE ones: clipped to the horizon at the place, and
-  an eclipse whose luminary is below the horizon throughout owes no sutak.
+accurate magnitudes and local visibility. Local contacts are the VISIBLE
+ones: clipped to the horizon at the place.
 """
 from datetime import datetime
 
@@ -126,9 +116,7 @@ class Eclipse:
     """
     Predicts solar and lunar eclipses within a date range for a given location.
 
-    Includes full contact-phase timings, eclipse magnitudes, local visibility,
-    and Vedic Sutak (inauspicious observance period) timings with seasonal
-    prahar-based durations.
+    Includes full contact-phase timings, eclipse magnitudes and local visibility.
 
     Usage::
 
@@ -147,7 +135,6 @@ class Eclipse:
             print(e['type'], e['subtype'])
             print('  Start :', e['eclipse_start'])
             print('  End   :', e['eclipse_end'])
-            print('  Sutak :', e['sutak_start'], '→', e['sutak_end'])
     """
 
     def __init__(self, start_datetime, end_datetime, place, eclipse_type='both'):
@@ -350,11 +337,6 @@ class Eclipse:
             event['is_visible_locally']     = is_visible_locally
             event['visibility_description'] = visibility_description
 
-            self._add_sutak_solar(
-                event,
-                eclipse_start_local_jd, eclipse_end_local_jd,
-                sunrise_jd, sunset_jd
-            )
             self._add_sign(event, max_jd)
             self._eclipses.append(event)
 
@@ -442,7 +424,7 @@ class Eclipse:
                 # For a partial or total eclipse that is the UMBRAL phase,
                 # sparsha (U1) to moksha (U4): the penumbra alone is not seen
                 # as a grahana, so a Moon that sets before U1 (Mumbai,
-                # 2024-09-18) sees no eclipse and owes no sutak.
+                # 2024-09-18) sees no eclipse.
                 span = ((partial_start_jd, partial_end_jd)
                         if partial_start_jd and partial_end_jd
                         else (eclipse_start_jd, eclipse_end_jd))
@@ -491,8 +473,6 @@ class Eclipse:
             event['is_visible_locally']     = is_visible_locally
             event['visibility_description'] = visibility_description
 
-            self._add_sutak_lunar(event, eclipse_start_local_jd, eclipse_end_local_jd, subtype,
-                                  moonrise_jd, moonset_jd)
             self._add_sign(event, max_jd)
             self._eclipses.append(event)
 
@@ -508,8 +488,7 @@ class Eclipse:
     def _add_sign(self, event, max_jd):
         """The rashi the eclipse falls in: the eclipsed luminary's sidereal
         (Lahiri) sign at maximum, the Sun's for a solar eclipse and the Moon's
-        for a lunar one. MC 4.3 grades an eclipse by this sign's house from the
-        native's janma rashi."""
+        for a lunar one."""
         body = 'Sun' if event['type'] == 'Solar' else 'Moon'
         try:
             lon = get_planet_position(max_jd, self._latitude, self._longitude, body)
@@ -519,104 +498,3 @@ class Eclipse:
             logger.warning(f"Eclipse sign calculation failed: {e}")
             event['sidereal_longitude'] = None
             event['sign'] = None
-
-    # ------------------------------------------------------------------
-    # Sutak calculation helpers
-    # ------------------------------------------------------------------
-
-    def _add_sutak_solar(self, event, eclipse_start_local_jd, eclipse_end_local_jd,
-                         sunrise_jd, sunset_jd):
-        """Compute Vedic Sutak for a solar eclipse.
-
-        Sutak is based on the VISIBLE eclipse start (max(C1, sunrise)), not the
-        geometric first contact.  If C1 is before sunrise the observer first sees
-        the sun rising already eclipsed, so the eclipse "starts" at that location
-        at sunrise.  The Sutak window counts back from that moment.
-
-        Standard:   4 day-prahars before eclipse_start_local
-        Vulnerable: 1 day-prahar  before eclipse_start_local
-        One day-prahar = (sunset − sunrise) / 4 at observer's location on eclipse day.
-        """
-        try:
-            if sunrise_jd and sunset_jd and sunset_jd > sunrise_jd:
-                day_prahar_jd = (sunset_jd - sunrise_jd) / 4.0
-            else:
-                # Recompute if not passed in (fallback path for non-visible eclipses)
-                sr = get_sunrise(eclipse_start_local_jd - 0.5, self._latitude, self._longitude)
-                ss = get_sunset(eclipse_start_local_jd,         self._latitude, self._longitude)
-                day_prahar_jd = (ss - sr) / 4.0
-            standard_offset_jd   = 4.0 * day_prahar_jd
-            vulnerable_offset_jd = 1.0 * day_prahar_jd
-            prahar_hours         = day_prahar_jd * 24.0
-        except Exception as e:
-            logger.warning(f"Prahar calculation for solar eclipse failed, using 3h fallback: {e}")
-            standard_offset_jd   = 12.0 / 24.0
-            vulnerable_offset_jd = 3.0  / 24.0
-            prahar_hours         = 3.0
-
-        # Sutak counts back from the moment the eclipse becomes visible at this location
-        sutak_start_jd      = eclipse_start_local_jd - standard_offset_jd
-        sutak_vulnerable_jd = eclipse_start_local_jd - vulnerable_offset_jd
-
-        event['sutak_applicable'] = event['is_visible_locally']
-        event['sutak_start'],            event['sutak_start_utc']           = _jd_to_local_and_utc(sutak_start_jd,      self._timezone)
-        event['sutak_start_vulnerable'], event['sutak_start_vulnerable_utc'] = _jd_to_local_and_utc(sutak_vulnerable_jd, self._timezone)
-        # Sutak ends when the last observable shadow leaves — eclipse_end_local (horizon-clipped)
-        event['sutak_end'],     event['sutak_end_utc']     = _jd_to_local_and_utc(eclipse_end_local_jd, self._timezone)
-        event['prahar_hours']  = prahar_hours
-
-    def _add_sutak_lunar(self, event, eclipse_start_local_jd, eclipse_end_local_jd,
-                         subtype, moonrise_jd, moonset_jd):
-        """Compute Vedic Sutak for a lunar eclipse.
-
-        Sutak is based on the VISIBLE eclipse start (max(P1, moonrise)), not the
-        geometric penumbral first contact.  If P1 is before moonrise the observer
-        first sees the moon rising already in the penumbra, so the eclipse "starts"
-        at that location at moonrise.
-
-        Penumbral:  No Sutak.
-        Partial:    1 night-prahar  before eclipse_start_local
-        Total:      3 night-prahars before eclipse_start_local
-        Vulnerable: 1 night-prahar  in all cases
-        One night-prahar = (next_sunrise − tonight's sunset) / 4.
-        """
-        # Penumbral eclipses carry no Sutak
-        if subtype == "Penumbral Lunar Eclipse":
-            event['sutak_applicable']            = False
-            event['sutak_start']                 = None
-            event['sutak_start_utc']             = None
-            event['sutak_start_vulnerable']      = None
-            event['sutak_start_vulnerable_utc']  = None
-            event['sutak_end'],  event['sutak_end_utc']  = _jd_to_local_and_utc(eclipse_end_local_jd, self._timezone)
-            event['prahar_hours']                = 0.0
-            return
-
-        try:
-            # Anchor 24 h before visible eclipse start → get_sunset finds TONIGHT's sunset
-            sunset_jd       = get_sunset(eclipse_start_local_jd - 1.0, self._latitude, self._longitude)
-            # Anchor at visible eclipse start → get_sunrise finds the FOLLOWING sunrise
-            next_sunrise_jd = get_sunrise(eclipse_start_local_jd, self._latitude, self._longitude)
-            night_prahar_jd = (next_sunrise_jd - sunset_jd) / 4.0
-            prahar_hours    = night_prahar_jd * 24.0
-        except Exception as e:
-            logger.warning(f"Prahar calculation for lunar eclipse failed, using 3h fallback: {e}")
-            night_prahar_jd = 3.0 / 24.0
-            prahar_hours    = 3.0
-
-        if subtype == "Total Lunar Eclipse":
-            standard_offset_jd = 3.0 * night_prahar_jd
-        else:  # Partial
-            standard_offset_jd = 1.0 * night_prahar_jd
-
-        vulnerable_offset_jd = 1.0 * night_prahar_jd
-        # Sutak counts back from the moment the eclipsed moon becomes visible
-        sutak_start_jd      = eclipse_start_local_jd - standard_offset_jd
-        sutak_vulnerable_jd = eclipse_start_local_jd - vulnerable_offset_jd
-
-        event['sutak_applicable'] = event['is_visible_locally']
-        event['sutak_start'],            event['sutak_start_utc']           = _jd_to_local_and_utc(sutak_start_jd,       self._timezone)
-        event['sutak_start_vulnerable'], event['sutak_start_vulnerable_utc'] = _jd_to_local_and_utc(sutak_vulnerable_jd,  self._timezone)
-        # Sutak ends at the last observable shadow — eclipse_end_local (horizon-clipped)
-        event['sutak_end'],     event['sutak_end_utc']     = _jd_to_local_and_utc(eclipse_end_local_jd, self._timezone)
-        event['prahar_hours']  = prahar_hours
-        
