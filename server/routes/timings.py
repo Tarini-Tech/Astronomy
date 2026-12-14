@@ -141,8 +141,9 @@ class CombustionStatusRequest(_Located):
 
 
 def _place(req):
-    from ..app import _Place
-    return _Place(req.lat, req.lon, req.timezone)
+    """A real ``Place`` in the request's zone: the transition code checks the
+    type, and answers "Invalid Place" (so None) for anything else."""
+    return _real_place(req)
 
 
 def _real_place(req):

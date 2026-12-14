@@ -30,3 +30,11 @@ def test_retrograde_intervals_are_ordered_and_inside_the_range():
         "start_jd": JD, "end_jd": JD + 400, "grahas": ["Mercury"]})
     ivs = r.json()["intervals"]["Mercury"]
     assert ivs and all(JD <= i["start_jd_utc"] < i["end_jd_utc"] <= JD + 400 for i in ivs)
+
+
+def test_months_are_found_for_every_instant():
+    jds = [JD + i * 0.9 for i in range(20)]
+    r = client.post("/v1/months", json={"lat": 28.6, "lon": 77.2, "timezone": "Asia/Kolkata",
+                                         "jds": jds})
+    months = r.json()["months"]
+    assert len(months) == 20 and all(m is not None for m in months)
