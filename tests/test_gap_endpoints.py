@@ -38,3 +38,11 @@ def test_months_are_found_for_every_instant():
                                          "jds": jds})
     months = r.json()["months"]
     assert len(months) == 20 and all(m is not None for m in months)
+
+
+def test_positions_do_not_depend_on_neighbouring_requests():
+    """No ±1-minute reuse: a position a few seconds from another is its own."""
+    from astronomy.astrology import ephemeris
+    a = ephemeris.get_planet_position(JD, 28.6, 77.2, "Moon")
+    b = ephemeris.get_planet_position(JD + 20 / 86400, 28.6, 77.2, "Moon")
+    assert a != b
