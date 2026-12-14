@@ -235,7 +235,7 @@ class Chaughadiya:
             
         except Exception as e:
             logger.error(f"Error calculating single day muhurats: {str(e)}")
-            return {'error': str(e)}
+            return {'error': 'Could not calculate muhurats'}
 
     def get_brahma_muhurat(self, current_sunrise_jd):
         """
@@ -545,7 +545,7 @@ class Chaughadiya:
             
         except Exception as e:
             logger.error(f"Error calculating chaughadi table: {str(e)}")
-            return {'error': str(e)}
+            return {'error': 'Could not calculate muhurats'}
 
     def get_chaughadi_type(self, jd, latitude, longitude):
         """
@@ -602,7 +602,7 @@ class Chaughadiya:
             
         except Exception as e:
             logger.error(f"Error getting chaughadi table for date: {str(e)}")
-            return {'error': str(e)}
+            return {'error': 'Could not calculate muhurats'}
 
     def get_chaughadi_type_for_date(self, jd):
         """
@@ -645,7 +645,7 @@ class Chaughadiya:
                 
         except Exception as e:
             logger.error(f"Error getting all muhurats: {str(e)}")
-            return {'error': str(e)}
+            return {'error': 'Could not calculate muhurats'}
 
     def get_muhurat_by_type(self, muhurat_type):
         """
@@ -672,7 +672,7 @@ class Chaughadiya:
                 
         except Exception as e:
             logger.error(f"Error getting muhurat by type: {str(e)}")
-            return {'error': str(e)}
+            return {'error': 'Could not calculate muhurats'}
 
     def get_time_slots_for_date(self):
         """
@@ -1051,7 +1051,7 @@ class Chaughadiya:
             
         except Exception as e:
             logger.error(f"Error getting inauspicious periods: {str(e)}")
-            return {'error': str(e)}
+            return {'error': 'Could not calculate muhurats'}
 
     def get_complete_muhurat_info(self, sunrise_jd, vaara):
         """
@@ -1083,4 +1083,4 @@ class Chaughadiya:
             
         except Exception as e:
             logger.error(f"Error getting complete muhurat info: {str(e)}")
-            return {'error': str(e)}
+            return {'error': 'Could not calculate muhurats'}

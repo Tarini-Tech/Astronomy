@@ -44,7 +44,7 @@ def _resolve_tz(latitude, longitude):
         return Place(latitude=latitude, longitude=longitude).ret_timezone() or 'UTC'
     except Exception:
         logger.warning(
-            "Could not resolve timezone for (%s, %s), using UTC", latitude, longitude)
+            "Could not resolve timezone for the place, using UTC")
         return 'UTC'
 
 

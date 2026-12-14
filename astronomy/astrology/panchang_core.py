@@ -50,7 +50,7 @@ def resolve_timezone(latitude, longitude):
     tz = Place(latitude=latitude, longitude=longitude).ret_timezone()
     if tz is None:
         logger.warning(
-            f"Could not determine timezone for ({latitude}, {longitude}), using UTC")
+            "Could not determine timezone for the place, using UTC")
         return 'UTC'
     return tz
 
@@ -239,7 +239,7 @@ def compute_panchang_core(latitude, longitude, target_date, timezone_str,
     behaviour silently.
     
     """
-    logger.info(f"Computing panchang core for ({latitude}, {longitude}) on {target_date}")
+    logger.info("Computing panchang core")
 
     # The reference instant decides which panchang day this is. When the caller
     # passed one it has already been shifted for a before-sunrise time, so the
