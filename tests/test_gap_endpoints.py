@@ -1,0 +1,32 @@
+"""The angle-crossing, observance-day and retrograde endpoints."""
+from fastapi.testclient import TestClient
+
+from server.app import app
+
+JD = 2461000.0
+client = TestClient(app)
+
+
+def test_angle_crossing_is_after_jd_from():
+    r = client.post("/v1/transitions/angle", json={
+        "lat": 28.6, "lon": 77.2,
+        "items": [{"angle": "moon_sun_elongation", "degree": 12.0, "jd_from": JD}]})
+    assert r.status_code == 200
+    assert JD < r.json()["jds"][0] < JD + 30
+
+
+def test_observance_day_holds_a_sunrise_inside_the_span():
+    r = client.post("/v1/transitions/observance-day", json={
+        "lat": 28.6, "lon": 77.2, "timezone": "Asia/Kolkata",
+        "spans": [{"start_jd": JD, "end_jd": JD + 1.5}]})
+    day = r.json()["days"][0]
+    assert day["sunrise_jd"] is None or JD <= day["sunrise_jd"] < JD + 1.5
+    assert len(day["date"]) == 10
+
+
+def test_retrograde_intervals_are_ordered_and_inside_the_range():
+    r = client.post("/v1/retrograde/intervals", json={
+        "lat": 28.6, "lon": 77.2, "timezone": "Asia/Kolkata",
+        "start_jd": JD, "end_jd": JD + 400, "grahas": ["Mercury"]})
+    ivs = r.json()["intervals"]["Mercury"]
+    assert ivs and all(JD <= i["start_jd_utc"] < i["end_jd_utc"] <= JD + 400 for i in ivs)

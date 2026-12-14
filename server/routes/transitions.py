@@ -9,6 +9,9 @@ POST /v1/transitions/<kind> answers where something changes within a span:
     tithi          the days a named tithi (amavasya, purnima) is observed
     sankranti      the sun's ingresses into each rashi
     day-windows    sunrise, sunset, muhurtas and named moments of civil days
+    angle          the next instant the moon-sun elongation or the moon's longitude
+                   reaches a degree
+    observance-day the civil day whose sunrise falls inside a span
 
 Facts only; no judgement is made here. Every span is capped (MAX_SPAN_DAYS) and
 so is the work a crossings request may ask for (MAX_CROSSING_SAMPLES), so no
@@ -17,7 +20,7 @@ request can make one instance compute for long.
 from __future__ import annotations
 
 import datetime as dt
-from typing import Annotated
+from typing import Annotated, Literal
 
 from fastapi import APIRouter
 from fastapi.responses import JSONResponse
@@ -139,6 +142,34 @@ class DayWindowsRequest(_Zoned):
     days: list[str] = Field(min_length=1, max_length=MAX_DAYS)
     moments: list[Moment] = Field(default=[], max_length=len(MOMENTS))
     muhurtas: bool = False
+
+
+class AngleItem(_Strict):
+    angle: Literal["moon_sun_elongation", "moon_longitude"]
+    degree: Annotated[float, Field(ge=0.0, lt=360.0, allow_inf_nan=False)]
+    jd_from: JD
+
+
+class AngleRequest(_Strict):
+    lat: Lat
+    lon: Lon
+    items: list[AngleItem] = Field(min_length=1, max_length=MAX_SPANS)
+
+
+class ObservanceRequest(_Strict):
+    """Per span, the observance day at one place: the day whose sunrise is
+    inside [start_jd, end_jd)."""
+    lat: Lat
+    lon: Lon
+    timezone: str = Field(max_length=64)
+    spans: list[_Span] = Field(min_length=1, max_length=MAX_SPANS)
+
+    @field_validator("timezone")
+    @classmethod
+    def _known_zone(cls, v: str) -> str:
+        if v not in _TIMEZONES:
+            raise ValueError("unknown IANA timezone")
+        return v
 
 
 def _day(text: str) -> dt.date | None:
@@ -284,4 +315,39 @@ def day_windows(req: DayWindowsRequest):
                 windows[m] = None if w is None else list(w)
             entry["windows"] = windows
             out.append(entry)
+    return {"days": out}
+
+
+@router.post("/v1/transitions/angle")
+def angle(req: AngleRequest):
+    """``next_angle_crossing(angle, degree, jd_from, lat, lon)`` per item."""
+    from astronomy.astrology.transitions import (moon_longitude, moon_sun_elongation,
+                                                 next_angle_crossing)
+    from ..app import _SWE
+    fns = {"moon_sun_elongation": moon_sun_elongation, "moon_longitude": moon_longitude}
+    out = []
+    with _SWE:
+        for it in req.items:
+            try:
+                out.append(next_angle_crossing(fns[it.angle], it.degree, it.jd_from,
+                                               req.lat, req.lon))
+            except RuntimeError:
+                return _error(422, "no_crossing")
+    return {"jds": out}
+
+
+@router.post("/v1/transitions/observance-day")
+def observance_day(req: ObservanceRequest):
+    """``_observance_day_for_span(place, start, end, timezone)`` per span:
+    the date as 'YYYY-MM-DD' and the sunrise (UT Julian day, null on a kshaya tithi)."""
+    bad = _bad_spans(req.spans)
+    if bad:
+        return bad
+    from astronomy.astrology.transitions import _observance_day_for_span
+    from ..app import _SWE
+    place, out = _place(req.lat, req.lon, req.timezone), []
+    with _SWE:
+        for sp in req.spans:
+            d, sunrise = _observance_day_for_span(place, sp.start_jd, sp.end_jd, req.timezone)
+            out.append({"date": d.isoformat(), "sunrise_jd": sunrise})
     return {"days": out}
